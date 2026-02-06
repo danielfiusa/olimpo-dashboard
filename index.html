@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Olimpo | Dashboard Administrativo</title>
+
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<!-- Chart -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+
+<style>
+:root {
+  --primary:#0E7490;
+  --secondary:#E6F4F7;
+  --accent:#16A34A;
+  --warning:#F59E0B;
+  --danger:#DC2626;
+  --bg:#F8FAFC;
+  --card:#FFFFFF;
+  --text:#0F172A;
+  --muted:#64748B;
+}
+
+* { box-sizing:border-box; }
+body {
+  font-family:Inter,sans-serif;
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+}
+
+#login, #app { padding:30px; }
+#app { display:none; }
+
+header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  background:var(--card);
+  padding:20px;
+  border-radius:12px;
+  margin-bottom:20px;
+}
+
+nav button {
+  margin-right:10px;
+  padding:8px 14px;
+  border:none;
+  border-radius:8px;
+  background:var(--secondary);
+  cursor:pointer;
+  font-weight:600;
+}
+
+nav button.active {
+  background:var(--primary);
+  color:white;
+}
+
+.card {
+  background:var(--card);
+  border-radius:12px;
+  padding:20px;
+  margin-bottom:20px;
+}
+
+table {
+  width:100%;
+  border-collapse:collapse;
+}
+
+th, td {
+  padding:8px;
+  border-bottom:1px solid #e5e7eb;
+}
+
+select, input {
+  padding:6px;
+  border-radius:6px;
+  border:1px solid #cbd5e1;
+  width:100%;
+}
+
+.status.pendente { background:#e5e7eb; }
+.status.andamento { background:#bfdbfe; }
+.status.concluido { background:var(--accent); color:white; }
+.status.atrasado { background:var(--danger); color:white; }
+
+.badge { padding:6px 10px; border-radius:10px; font-weight:600; }
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  gap:15px;
+}
+.month {
+  padding:15px;
+  border-radius:12px;
+  text-align:center;
+}
+.good { background:#dcfce7; }
+.warn { background:#fef3c7; }
+.bad { background:#fee2e2; }
+
+button.export {
+  background:#facc15;
+  border:none;
+  padding:10px 14px;
+  border-radius:8px;
+  font-weight:700;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <h2>Olimpo Serviços de Limpeza</h2>
+  <input id="user" placeholder="Usuário"><br><br>
+  <input id="pass" type="password" placeholder="Senha"><br><br>
+  <button onclick="login()">Entrar</button>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+<header>
+  <strong>Dashboard Olimpo</strong>
+  <nav>
+    <button onclick="show('operacional')" class="active">Operacional</button>
+    <button onclick="show('resumo')">Resumo Mensal</button>
+    <button onclick="show('anual')">Visão Anual</button>
+    <button onclick="show('diretoria')">Diretoria</button>
+  </nav>
+</header>
+
+<!-- OPERACIONAL -->
+<div id="operacional" class="card">
+  <h3>Operacional Mensal</h3>
+  <select id="mes"></select><br><br>
+
+  <table>
+    <tr>
+      <th>Tarefa</th>
+      <th>Status</th>
+      <th>Responsável</th>
+      <th>Observação</th>
+    </tr>
+    <tbody id="tasks"></tbody>
+  </table>
+</div>
+
+<!-- RESUMO -->
+<div id="resumo" class="card" style="display:none">
+  <h3>Resumo Mensal</h3>
+  <canvas id="chart" height="150"></canvas>
+  <p id="percent"></p>
+  <button class="export" onclick="exportar()">Exportar PDF</button>
+</div>
+
+<!-- ANUAL -->
+<div id="anual" class="card" style="display:none">
+  <h3>Visão Anual</h3>
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- DIRETORIA -->
+<div id="diretoria" class="card" style="display:none">
+  <h3>Dashboard Diretoria</h3>
+  <p id="dirinfo"></p>
+</div>
+
+</div>
+
+<script>
+const tarefas = [
+ "Pedir café e almoço",
+ "Folha de ponto",
+ "Acompanhamento Obra e Manutenção",
+ "Atualizar sistema Yampa",
+ "Conciliações financeiras",
+ "Enviar notas fiscais",
+ "Documentação GRD"
+];
+
+const meses = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+const ano = new Date().getFullYear();
+const mesSel = document.getElementById("mes");
+meses.forEach((m,i)=>mesSel.innerHTML+=`<option value="${i}">${m}</option>`);
+
+function login(){
+ if(user.value==="olimpo" && pass.value==="1234"){
+   login.style.display="none";
+   app.style.display="block";
+ }
+}
+
+function show(id){
+ document.querySelectorAll(".card").forEach(c=>c.style.display="none");
+ document.getElementById(id).style.display="block";
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ event.target.classList.add("active");
+ if(id==="resumo") resumo();
+ if(id==="anual") anual();
+ if(id==="diretoria") diretoria();
+}
+
+function render(){
+ tasks.innerHTML="";
+ tarefas.forEach((t,i)=>{
+   const key = `${ano}_${mesSel.value}_${i}`;
+   const st = localStorage.getItem(key+"_s")||"pendente";
+   const r = localStorage.getItem(key+"_r")||"";
+   const o = localStorage.getItem(key+"_o")||"";
+   tasks.innerHTML+=`
+   <tr>
+     <td>${t}</td>
+     <td>
+       <select class="status ${st}" onchange="save('${key}',this)">
+         <option value="pendente">Pendente</option>
+         <option value="andamento">Em andamento</option>
+         <option value="concluido">Concluído</option>
+         <option value="atrasado">Atrasado</option>
+       </select>
+     </td>
+     <td><input value="${r}" onchange="localStorage.setItem('${key}_r',this.value)"></td>
+     <td><input value="${o}" onchange="localStorage.setItem('${key}_o',this.value)"></td>
+   </tr>`;
+ });
+}
+
+function save(key,el){
+ localStorage.setItem(key+"_s",el.value);
+ el.className="status "+el.value;
+}
+
+function resumo(){
+ let c=0;
+ tarefas.forEach((_,i)=>{
+   if(localStorage.getItem(`${ano}_${mesSel.value}_${i}_s`)=="concluido") c++;
+ });
+ const p=Math.round((c/tarefas.length)*100);
+ percent.innerText=`${p}% concluído`;
+ new Chart(chart,{type:'doughnut',data:{
+   labels:['Concluído','Outros'],
+   datasets:[{data:[c,tarefas.length-c],backgroundColor:['#16A34A','#E5E7EB']}]
+ }});
+}
+
+function anual(){
+ grid.innerHTML="";
+ meses.forEach((m,mi)=>{
+   let c=0;
+   tarefas.forEach((_,i)=>{
+     if(localStorage.getItem(`${ano}_${mi}_${i}_s`)=="concluido") c++;
+   });
+   let p=Math.round((c/tarefas.length)*100);
+   let cls=p>=80?'good':p>=50?'warn':'bad';
+   grid.innerHTML+=`<div class="month ${cls}"><strong>${m}</strong><br>${p}%</div>`;
+ });
+}
+
+function diretoria(){
+ let total=0;
+ let done=0;
+ meses.forEach((_,mi)=>{
+  tarefas.forEach((_,i)=>{
+    total++;
+    if(localStorage.getItem(`${ano}_${mi}_${i}_s`)=="concluido") done++;
+  });
+ });
+ let p=Math.round((done/total)*100);
+ dirinfo.innerText=`Ano ${ano}: ${p}% de execução geral`;
+}
+
+function exportar(){
+ html2pdf().from(document.body).save("Resumo-Olimpo.pdf");
+}
+
+mesSel.onchange=render;
+render();
+</script>
+
+</body>
+</html>
