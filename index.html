@@ -125,7 +125,7 @@ button.export {
   <h2>Olimpo Serviços de Limpeza</h2>
   <input id="user" placeholder="Usuário"><br><br>
   <input id="pass" type="password" placeholder="Senha"><br><br>
-  <button onclick="login()">Entrar</button>
+  <button onclick="fazerLogin()">Entrar</button>
 </div>
 
 <!-- APP -->
@@ -195,13 +195,17 @@ const ano = new Date().getFullYear();
 const mesSel = document.getElementById("mes");
 meses.forEach((m,i)=>mesSel.innerHTML+=`<option value="${i}">${m}</option>`);
 
-function login(){
- if(user.value==="olimpo" && pass.value==="1234"){
-   login.style.display="none";
-   app.style.display="block";
- }
-}
+function fazerLogin(){
+  const loginDiv = document.getElementById("login");
+  const appDiv = document.getElementById("app");
 
+  if(user.value === "olimpo" && pass.value === "1234"){
+    loginDiv.style.display = "none";
+    appDiv.style.display = "block";
+  } else {
+    alert("Usuário ou senha incorretos");
+  }
+}
 function show(id){
  document.querySelectorAll(".card").forEach(c=>c.style.display="none");
  document.getElementById(id).style.display="block";
